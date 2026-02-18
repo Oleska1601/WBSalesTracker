@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Аналитика операций</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="analytics-header">
+        <h1>Аналитика доходов и расходов</h1>
+        <button class="back-button" onclick="window.location.href='/static/index.html'">
+            Назад к списку
+        </button>
+    </div>
+
+    <div class="filter-panel">
+        <h3>Период аналитики</h3>
+        <form onsubmit="analytics.load(event)">
+            <div class="filter-row">
+                <div class="filter-item">
+                    <label>Дата с *</label>
+                    <input type="date" id="fromDate" required>
+                </div>
+                <div class="filter-item">
+                    <label>Дата по *</label>
+                    <input type="date" id="toDate" required>
+                </div>
+                <div class="filter-item">
+                    <label>Группировка</label>
+                    <select id="groupBy">
+                        <option value="">Без группировки</option>
+                        <option value="day">По дням</option>
+                        <option value="week">По неделям</option>
+                        <option value="month">По месяцам</option>
+                        <option value="year">По годам</option>
+                        <option value="category">По категориям</option>
+                        <option value="type">По типу</option>
+                    </select>
+                </div>
+            </div>
+            <button type="submit">Посмотреть аналитику</button>
+            <button type="button" class="export-button" onclick="analytics.exportCSV()">Экспорт CSV</button>
+        </form>
+    </div>
+
+    <!-- Результаты аналитики (без группировки) -->
+    <div id="summaryContainer" class="summary-container hidden">
+        <h3>Общая статистика</h3>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Общая сумма</div>
+                <div class="stat-value" id="totalSum">0 ₽</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Среднее</div>
+                <div class="stat-value" id="totalAvg">0 ₽</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Количество</div>
+                <div class="stat-value" id="totalCount">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Медиана</div>
+                <div class="stat-value" id="totalMedian">0 ₽</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">90-й перцентиль</div>
+                <div class="stat-value" id="totalPercentile">0 ₽</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Результаты с группировкой -->
+    <div id="groupedContainer" class="grouped-container hidden">
+        <h3>Статистика по группам</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Группа</th>
+                    <th>Сумма</th>
+                    <th>Среднее</th>
+                    <th>Количество</th>
+                    <th>Медиана</th>
+                    <th>90-й перцентиль</th>
+                </tr>
+            </thead>
+            <tbody id="analyticsTableBody">
+                <tr><td colspan="6">Нет данных</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/analytics.js"></script>
+</body>
+</html>

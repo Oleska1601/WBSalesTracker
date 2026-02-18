@@ -1,0 +1,42 @@
+services:
+
+  postgres:
+    container_name: postgres
+    image: postgres
+    env_file:
+      .env
+    environment:
+      POSTGRES_HOST: ${DB_POSTGRES_HOST}
+      POSTGRES_USER: ${DB_POSTGRES_USERNAME}    
+      POSTGRES_PASSWORD: ${DB_POSTGRES_PASSWORD} 
+      POSTGRES_DB: ${DB_POSTGRES_DATABASE}      
+    volumes:
+      - postgres-data:/var/lib/postgresql # создание хранилища (без него все данные исчезнут после перезапуска контейнера)
+    ports:
+      - "5432:5432"
+    restart: always
+    networks:
+      - salestracker_network
+
+  salestracker:
+    container_name: salestracker
+    image: salestracker
+    env_file:
+      .env
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8081:8081"
+    depends_on:
+      - postgres 
+    restart: unless-stopped     
+    networks:
+      - salestracker_network
+
+volumes:
+  postgres-data:
+
+networks:
+  salestracker_network:
+    driver: bridge 

@@ -1,0 +1,446 @@
+basePath: /
+definitions:
+  models.Analytics:
+    properties:
+      avg:
+        type: number
+      count:
+        type: integer
+      group_by_col_value: {}
+      median:
+        type: number
+      percentile90:
+        type: number
+      sum:
+        type: number
+    type: object
+  models.Item:
+    properties:
+      amount:
+        type: number
+      category:
+        $ref: '#/definitions/models.ItemCategory'
+      date:
+        type: string
+      description:
+        type: string
+      id:
+        type: integer
+      type:
+        $ref: '#/definitions/models.ItemType'
+    type: object
+  models.ItemCategory:
+    enum:
+    - electronics
+    - clothes
+    - books
+    - home
+    - sports
+    type: string
+    x-enum-comments:
+      BooksItemCategory: книги
+      ClothesItemCategory: одежда
+      ElectronicsItemCategory: электроника
+      HomeItemCategory: дом
+      SportsItemCategory: спорт
+    x-enum-varnames:
+    - ElectronicsItemCategory
+    - ClothesItemCategory
+    - BooksItemCategory
+    - HomeItemCategory
+    - SportsItemCategory
+  models.ItemType:
+    enum:
+    - income
+    - expense
+    type: string
+    x-enum-comments:
+      ExpenseItemType: расход
+      IncomeItemType: доход
+    x-enum-varnames:
+    - IncomeItemType
+    - ExpenseItemType
+  models.ListItems:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/models.Item'
+        type: array
+      total:
+        type: integer
+    type: object
+  request.CreateItemRequest:
+    properties:
+      amount:
+        type: number
+      category:
+        allOf:
+        - $ref: '#/definitions/models.ItemCategory'
+        enum:
+        - electronics
+        - clothes
+        - books
+        - home
+        - sports
+      date:
+        type: string
+      description:
+        type: string
+      type:
+        allOf:
+        - $ref: '#/definitions/models.ItemType'
+        enum:
+        - income
+        - expense
+    required:
+    - amount
+    - category
+    - date
+    - type
+    type: object
+  request.UpdateItemRequest:
+    properties:
+      amount:
+        type: number
+      category:
+        $ref: '#/definitions/models.ItemCategory'
+      date:
+        type: string
+      description:
+        type: string
+      type:
+        $ref: '#/definitions/models.ItemType'
+    type: object
+  response.CreateItemResponse:
+    properties:
+      id:
+        type: integer
+    type: object
+host: localhost:8081
+info:
+  contact: {}
+  description: API for Sales Tracker
+  termsOfService: http://swagger.io/terms/
+  title: Sales Tracker
+  version: "1.0"
+paths:
+  /api/v1/analytics:
+    get:
+      description: Получение аналитики по существующим операциям
+      parameters:
+      - description: Фильтр по дате начала (RFC3339)
+        in: query
+        name: from
+        required: true
+        type: string
+      - description: Фильтр по дате окончания (RFC3339)
+        in: query
+        name: to
+        required: true
+        type: string
+      - description: Группировка по указанному параметру
+        enum:
+        - day
+        - week
+        - month
+        - year
+        - category
+        - type
+        in: query
+        name: group_by
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/models.Analytics'
+            type: array
+        "400":
+          description: Ошибка валидации
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Ошибка сервера
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Получение аналитики
+      tags:
+      - ANALYTICS API
+  /api/v1/items:
+    get:
+      description: Получение списка всех операций с возможностью фильтрации
+      parameters:
+      - description: Фильтр по минимальной сумме
+        in: query
+        name: amount_min
+        type: number
+      - description: Фильтр по максимальной сумме
+        in: query
+        name: amount_max
+        type: number
+      - description: Фильтр по описанию (частичное совпадение)
+        in: query
+        name: description
+        type: string
+      - description: Фильтр по дате начала (RFC3339)
+        in: query
+        name: date_after
+        type: string
+      - description: Фильтр по дате окончания (RFC3339)
+        in: query
+        name: date_before
+        type: string
+      - description: Фильтр по типу
+        enum:
+        - income
+        - expense
+        in: query
+        name: type
+        type: string
+      - description: Фильтр по категории
+        enum:
+        - electronics
+        - clothes
+        - books
+        - home
+        - sports
+        in: query
+        name: category
+        type: string
+      - default: id
+        description: Сортировка по указанному параметру
+        enum:
+        - id
+        - amount
+        - date
+        - type
+        - category
+        in: query
+        name: sort_by
+        type: string
+      - default: asc
+        description: Направление сортировки
+        enum:
+        - asc
+        - desc
+        in: query
+        name: sort_order
+        type: string
+      - description: Количество записей на странице
+        in: query
+        name: limit
+        type: integer
+      - description: Смещение относительно начала
+        in: query
+        name: offset
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.ListItems'
+        "400":
+          description: Ошибка валидации
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Ошибка сервера
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Получение списка операций
+      tags:
+      - ITEMS API
+    post:
+      consumes:
+      - application/json
+      description: Создание новой операции
+      parameters:
+      - description: Данные для создания операции
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/request.CreateItemRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/response.CreateItemResponse'
+        "400":
+          description: Ошибка валидации
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Ошибка сервера
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Создание операции
+      tags:
+      - ITEMS API
+  /api/v1/items/{id}:
+    delete:
+      description: Удаление существующей операции
+      parameters:
+      - description: ID операции
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Ошибка валидации
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Операция не существует
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Ошибка сервера
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Удаление операции
+      tags:
+      - ITEMS API
+    get:
+      description: Получение данных конкретной операции
+      parameters:
+      - description: ID операции
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/models.Item'
+        "400":
+          description: Ошибка валидации
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Операция не найдена
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Ошибка сервера
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Получение данных операции
+      tags:
+      - ITEMS API
+    put:
+      consumes:
+      - application/json
+      description: Обновление существующей операции
+      parameters:
+      - description: ID операции
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Данные для обновления операции
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/request.UpdateItemRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Ошибка валидации
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "404":
+          description: Операция не существует
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Ошибка сервера
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Обновление операции
+      tags:
+      - ITEMS API
+  /api/v1/items/export:
+    get:
+      description: Получение экспорта списка операций в формате CSV
+      parameters:
+      - description: Фильтр по дате начала (RFC3339)
+        in: query
+        name: from
+        required: true
+        type: string
+      - description: Фильтр по дате окончания (RFC3339)
+        in: query
+        name: to
+        required: true
+        type: string
+      produces:
+      - text/csv
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Ошибка валидации
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+        "500":
+          description: Ошибка сервера
+          schema:
+            additionalProperties:
+              type: string
+            type: object
+      summary: Получение экспорта списка операций
+      tags:
+      - ITEMS API
+swagger: "2.0"
